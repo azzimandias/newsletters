@@ -49,7 +49,7 @@ function SettingsPanel({ company, tab, setTab }) {
     { title: heading('Подключение', 'name'), dataIndex: 'name' },
     { title: heading('SMTP', 'smtp'), render: (_, r) => `${r.host}:${r.port}` },
     { title: heading('Шифрование', 'encryption', encryptionOptions), dataIndex: 'encryption', render: value => encryptionOptions.find(option => option.value === value)?.label ?? (value || 'Не указано') },
-    { title: heading('Писем / мин.', 'per_minute'), dataIndex: 'per_minute' },
+    { title: heading('Писем / мин.', 'per_minute', null, 'number'), dataIndex: 'per_minute' },
     { title: heading('Состояние', 'enabled', stateOptions), dataIndex: 'enabled', render: value => <Tag color={value ? 'green' : 'default'}>{value ? 'Включено' : 'Выключено'}</Tag> },
     { title: 'Действия', render: (_, row) => <Button onClick={() => edit(row)}>Настроить</Button> },
   ] : tab === 'senders' ? [
@@ -62,7 +62,7 @@ function SettingsPanel({ company, tab, setTab }) {
   ] : [{ title: heading('Email', 'email'), dataIndex: 'email' },
     { title: heading('Дата · МСК', 'day', null, 'date'), dataIndex: 'created_at', render: date }, ...(tab === 'blocks' ? [{ title: heading('Причина', 'reason'), dataIndex: 'reason', render: value => value === 'mailbox_not_found' ? 'Ящик не существует' : value },
     { title: heading('Подтверждение', 'evidence'), dataIndex: 'evidence' },
-    { title: 'Действия', render: (_, row) => <Button onClick={() => { setUnblock(row); setReason(''); }}>Снять блокировку</Button> }] : [{ title: heading('Рассылка', 'campaign_id'), dataIndex: 'campaign_id' }])];
+    { title: 'Действия', render: (_, row) => <Button onClick={() => { setUnblock(row); setReason(''); }}>Снять блокировку</Button> }] : [{ title: heading('Рассылка', 'campaign_id', null, 'number'), dataIndex: 'campaign_id' }])];
   return <>
     <Tabs activeKey={tab} onChange={setTab} tabBarExtraContent={['senders', 'connections'].includes(tab) && <Button type="primary" icon={<PlusOutlined/>} onClick={() => edit()}>Добавить</Button>} items={[{ key: 'senders', label: 'Отправители' }, { key: 'connections', label: 'SMTP-подключения' }, { key: 'unsubscribes', label: 'Отписки компании' }, { key: 'blocks', label: 'Блокировки адресов' }]}/>
     <Failure error={list.error} retry={list.refresh}/><Card className="table-card"><Table className="campaigns-table" rowKey="id" dataSource={list.data?.data || []} loading={list.loading} columns={columns} pagination={pager(list.data, setPage)} scroll={{ x: 800 }}/></Card>
