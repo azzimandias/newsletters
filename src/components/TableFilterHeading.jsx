@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DatePicker, Input, Select } from 'antd';
+import { DatePicker, Input, Select, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 
 export function TableFilterHeading({ label, type = 'text', options, value, onChange }) {
@@ -30,8 +30,12 @@ export function TableFilterHeading({ label, type = 'text', options, value, onCha
       onChange={event => onChange(event.target.value)} />;
   }
 
-  return <div className={`table-filter-heading${active ? ' table-filter-heading--active' : ''}`}>
-    <span className="table-filter-heading__label">{label}</span>
-    {control}
-  </div>;
+  return <Tooltip title={`Фильтр по колонке "${label}"`}>
+    <div className={`table-filter-heading${active ? ' table-filter-heading--active' : ''}`}>
+      <span className="table-filter-heading__label">
+        <span className="table-header-filter-label is-filterable">{label}</span>
+      </span>
+      {control}
+    </div>
+  </Tooltip>;
 }

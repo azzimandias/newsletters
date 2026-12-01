@@ -31,6 +31,12 @@ html[data-page-theme="main"] .ant-table-thead > tr > th:has(.table-filter-headin
 html[data-page-theme="main"] .table-filter-heading { position:relative; display:flex; align-items:center; width:100%; min-width:0; height:calc(var(--ui-heading-height) - 6px); color:#fff; }
 html[data-page-theme="main"] .table-filter-heading__label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:0 3px; color:#fff; font-size:var(--ui-heading-size); line-height:1; text-align:center; text-overflow:ellipsis; white-space:nowrap; transition:all .12s ease; pointer-events:none; }
 html[data-page-theme="main"] .table-filter-heading--active .table-filter-heading__label { inset:2px 2px auto; justify-content:flex-start; height:10px; color:#d3dbe4; font-size:9px; }
+.table-header-filter-label.is-filterable {
+  padding-block-end: 3px;
+  text-decoration: underline rgb(185 226 255 / 55%) 2px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 2px;
+}
 html[data-page-theme="main"] .table-filter-heading__control { width:100%; min-width:0; height:100%; margin-top:7px; padding:0 3px; color:#d3dbe4; font-size:var(--ui-heading-size); line-height:1; }
 html[data-page-theme="main"] .table-filter-heading:not(.table-filter-heading--active) .table-filter-heading__control { opacity:0; }
 html[data-page-theme="main"] .table-filter-heading--active .table-filter-heading__control { opacity:1; }
