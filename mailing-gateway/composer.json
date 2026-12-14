@@ -1,0 +1,11 @@
+{
+    "name": "arstel/mailing-gateway",
+    "description": "Public image and tracking service for ERP newsletters",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-pdo_sqlite": "*",
+        "slim/slim": "^4.15",
+        "slim/psr7": "^1.7"
+    }
+}

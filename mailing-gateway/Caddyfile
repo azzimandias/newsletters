@@ -1,0 +1,13 @@
+{$MAIL_DOMAIN} {
+    root * /srv/public
+    @gateway path /api/mailings/public/* /sync/v1/*
+    handle @gateway {
+        request_body {
+            max_size 16MiB
+        }
+        php_fastcgi app:9000
+    }
+    handle {
+        respond 404
+    }
+}

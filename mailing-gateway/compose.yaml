@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    environment:
+      ERP_SYNC_KEY: ${ERP_SYNC_KEY:?Set ERP_SYNC_KEY}
+    volumes:
+      - gateway_data:/srv/data
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      MAIL_DOMAIN: ${MAIL_DOMAIN:?Set MAIL_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv/public:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+volumes:
+  gateway_data:
+  caddy_data:
+  caddy_config:
