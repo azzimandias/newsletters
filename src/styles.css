@@ -70,16 +70,19 @@ h3 { font-size:14px; }
 .steps-card .ant-card-body { padding:12px 18px; }
 .page-actions { display:flex; justify-content:flex-end; gap:8px; margin:12px 0; }
 .editor-mode,.toolbar { margin-bottom:10px; }
-.ant-modal.template-editor { top:0; max-width:100%; margin:0; padding:0; }
-.template-editor .ant-modal-content { height:100vh; height:100dvh; border-radius:0; display:flex; flex-direction:column; }
-.template-editor .ant-modal-body { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
+.ant-modal:is(.template-editor,.mail-preview-modal) { top:0; max-width:100%; margin:0; padding:0; }
+:is(.template-editor,.mail-preview-modal) .ant-modal-content { height:100vh; height:100dvh; border-radius:0; display:flex; flex-direction:column; }
+:is(.template-editor,.mail-preview-modal) .ant-modal-body { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
 .template-editor .ant-modal-body > * { flex-shrink:0; }
 .template-editor textarea.code-editor { flex:1 0 240px; resize:none; }
 .email-designer { flex:1 0 auto; display:flex; flex-direction:column; }
 .email-designer > .ant-spin-nested-loading { flex:1 0 240px; min-height:240px; }
 .email-designer .ant-spin-container { height:100%; }
 .code-editor { font:12px/1.6 Consolas,monospace; background:#f7f9fb; tab-size:2; }
-.mail-preview { width:100%; min-height:560px; border:1px solid #c7d0da; background:white; border-radius:3px; }
+.mail-preview-modal .ant-modal-content { padding:0; }
+.mail-preview-modal .ant-modal-header { margin:0; padding:16px 52px 16px 20px; border-bottom:1px solid #c7d0da; }
+.mail-preview-modal .ant-modal-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mail-preview { width:100%; flex:1; min-height:0; border:0; background:white; }
 .designer-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:8px; }
 .designer-disabled { pointer-events:none; opacity:.7; }
 .gjs-one-bg { background:#edf0f4; }
