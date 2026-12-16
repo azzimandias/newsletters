@@ -1,4 +1,23 @@
-import { jsonValue } from './api';
+import { apiUrl, jsonValue } from './api';
+
+export function localPreviewImages(html) {
+  // Keep the email's head and body attributes. Detached documents don't fetch images.
+  const doc = document.implementation.createHTMLDocument('');
+  doc.documentElement.innerHTML = html;
+  const base = new URL(apiUrl('public/image/'), location.href);
+  if (location.protocol === 'https:' && base.protocol !== 'https:') return html;
+  let changed = false;
+  for (const image of doc.images) {
+    const src = image.getAttribute('src') || '';
+    const match = /^https:\/\/[^/\s?#]+\/api\/mailings\/public\/image\/([a-zA-Z0-9]{64})$/.exec(src);
+    if (!match) continue;
+    const local = new URL(match[1], base).href;
+    if (local === src) continue;
+    image.setAttribute('src', local);
+    changed = true;
+  }
+  return changed ? doc.documentElement.outerHTML : html;
+}
 
 export function previewImages(html, editorData) {
   // Parse in an inert template so the parent page never loads email resources.
