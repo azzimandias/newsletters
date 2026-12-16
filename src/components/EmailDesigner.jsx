@@ -3,8 +3,11 @@ import { Alert, App, Button, Select, Space, Spin } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { post } from '../api';
 import { variables } from '../domain';
+import { addEmailFonts, editorFontsUrl, withFontLink, withoutFontLink } from '../emailFonts';
 import 'grapesjs/dist/css/grapes.min.css';
 import ru from 'grapesjs/locale/ru.mjs';
+
+const imageTypes = 'image/jpeg,image/png,image/gif';
 
 const editorMessages = {
   ...ru,
@@ -54,32 +57,33 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
     Promise.all([import('grapesjs'), import('grapesjs-preset-newsletter')]).then(([g, plugin]) => {
       if (cancelled) return;
       editor = g.default.init({
-        container: container.current, height: '650px', storageManager: false, fromElement: false,
+        container: container.current, height: '100%', storageManager: false, fromElement: false,
         i18n: { locale: 'ru', detectLocale: false, messages: { ru: editorMessages } },
         plugins: [plugin.default], pluginsOpts: { [plugin.default]: {
           inlineCss: true, modalTitleImport: 'Импорт шаблона', modalTitleExport: 'Экспорт шаблона',
           modalBtnImport: 'Импортировать', textCleanCanvas: 'Очистить макет письма?',
         } },
         assetManager: {
-          disableUpload: false, autoAdd: false, multiUpload: false, accept: 'image/jpeg,image/png',
+          disableUpload: false, autoAdd: false, multiUpload: false, accept: imageTypes,
           uploadFile(event, callback, options) {
             const file = (event.dataTransfer?.files || event.target?.files)?.[0];
             return upload(file, options?.componentView?.model || editor.getSelected(), true);
           },
         },
-        canvas: { scripts: [], styles: [] },
+        canvas: { scripts: [], styles: [editorFontsUrl] },
         parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: false } },
       });
       instance.current = editor;
+      addEmailFonts(editor);
       const labels = { 'sect100': 'Одна колонка', 'sect50': 'Две колонки', 'sect30': 'Три колонки', 'sect37': 'Колонки 30/70', 'button': 'Кнопка', 'divider': 'Разделитель', 'text': 'Текст', 'text-sect': 'Текстовый раздел', 'image': 'Изображение', 'quote': 'Цитата', 'link': 'Ссылка', 'link-block': 'Блок-ссылка', 'grid-items': 'Карточки', 'list-items': 'Список' };
       Object.entries(labels).forEach(([id, label]) => editor.BlockManager.get(id)?.set('label', label));
       if (value.editor_data && Object.keys(value.editor_data).length) editor.loadProjectData(value.editor_data);
-      else editor.setComponents(value.html || initial);
+      else editor.setComponents(withoutFontLink(value.html || initial));
       editor.on('load', () => { if (!cancelled) setLoading(false); });
       const capture = () => {
         let html;
         try { html = editor.runCommand('gjs-get-inlined-html'); } catch { html = `<style>${editor.getCss()}</style>${editor.getHtml()}`; }
-        return { html: html || editor.getHtml(), editor_data: editor.getProjectData(), editor_mode: 'visual' };
+        return { html: withFontLink(html || editor.getHtml()), editor_data: editor.getProjectData(), editor_mode: 'visual' };
       };
       if (captureRef) captureRef.current = capture;
       editor.on('update', () => { if (!cancelled) latest.current(capture()); });
@@ -105,9 +109,9 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
     } catch (e) { message.error(e.message); }
     finally { if (fileInput.current) fileInput.current.value = ''; }
   }
-  return <div className={disabled ? 'designer-disabled' : ''}>
+  return <div className={disabled ? 'email-designer designer-disabled' : 'email-designer'}>
     <div className="designer-tools"><Space wrap><Button icon={<UploadOutlined/>} disabled={disabled} onClick={() => fileInput.current.click()}>Загрузить изображение</Button><Select aria-label="Добавить переменную" placeholder="Персонализация" style={{ width: 230 }} value={null} disabled={disabled} options={Object.entries(variables).map(([value, label]) => ({ value, label }))} onChange={key => { const component = instance.current?.getSelected(); if (component?.is('text')) component.components(`${component.get('content') || component.getInnerHTML()} {{${key}}}`); else instance.current?.addComponents(`<p>{{${key}}}</p>`); }}/></Space><small>Перетаскивайте блоки и редактируйте текст прямо в письме</small></div>
-    <input ref={fileInput} type="file" accept="image/jpeg,image/png" hidden onChange={e => upload(e.target.files[0])}/>
+    <input ref={fileInput} type="file" accept={imageTypes} hidden onChange={e => upload(e.target.files[0])}/>
     {error && <Alert type="error" message={error}/>}<Spin spinning={loading}><div ref={container}/></Spin>
   </div>;
 }

@@ -70,6 +70,14 @@ h3 { font-size:14px; }
 .steps-card .ant-card-body { padding:12px 18px; }
 .page-actions { display:flex; justify-content:flex-end; gap:8px; margin:12px 0; }
 .editor-mode,.toolbar { margin-bottom:10px; }
+.ant-modal.template-editor { top:0; max-width:100%; margin:0; padding:0; }
+.template-editor .ant-modal-content { height:100vh; height:100dvh; border-radius:0; display:flex; flex-direction:column; }
+.template-editor .ant-modal-body { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; }
+.template-editor .ant-modal-body > * { flex-shrink:0; }
+.template-editor textarea.code-editor { flex:1 0 240px; resize:none; }
+.email-designer { flex:1 0 auto; display:flex; flex-direction:column; }
+.email-designer > .ant-spin-nested-loading { flex:1 0 240px; min-height:240px; }
+.email-designer .ant-spin-container { height:100%; }
 .code-editor { font:12px/1.6 Consolas,monospace; background:#f7f9fb; tab-size:2; }
 .mail-preview { width:100%; min-height:560px; border:1px solid #c7d0da; background:white; border-radius:3px; }
 .designer-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:8px; }
@@ -80,8 +88,10 @@ h3 { font-size:14px; }
 .gjs-four-color,.gjs-four-color-h:hover { color:#1f4f82; }
 .gjs-pn-panel { border-bottom:1px solid #bcc7d3; box-shadow:none; }
 .gjs-block { border:1px solid #bcc7d3; border-radius:3px; box-shadow:none; background:white; font-size:11px; }
-.gjs-field { background:white; border:1px solid #b8c4d1; border-radius:3px; color:#182433; }
-.gjs-field input,.gjs-field select { color:#182433; }
+.email-designer .gjs-field { background-color:#2b3038; color:#f5f7fa; }
+.email-designer .gjs-field :is(input,select,textarea,.gjs-radio-item-label) { color:inherit; }
+.email-designer .gjs-field ::placeholder { color:#c3cedb; opacity:1; }
+.email-designer .gjs-field .gjs-sm-unit { color:#c3cedb; }
 .gjs-pn-btn.gjs-pn-active { background:#d0dfed; color:#1f4f82; box-shadow:none; }
 .gjs-cv-canvas { background:#dde2e8; }
 .gjs-editor { border:1px solid #b9c3ce; }

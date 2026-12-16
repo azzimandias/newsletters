@@ -20,5 +20,5 @@ export function PageHead({ title, children }) {
 export function Blank({ title = 'Пока ничего нет', description, children }) { return <div className="blank"><Empty description={<><h3>{title}</h3><p>{description}</p></>}>{children}</Empty></div>; }
 export const pager = (data, onChange) => ({ current: data?.current_page || 1, total: data?.total || 0, pageSize: data?.per_page || 25, showSizeChanger: false, showTotal: total => `Всего: ${total}`, onChange });
 export function Preview({ html, title = 'Предпросмотр письма' }) {
-  return <iframe title={title} className="mail-preview" sandbox="" referrerPolicy="no-referrer" srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src https:;">${html || '<p style="font:16px sans-serif;color:#778;padding:32px">Здесь появится письмо</p>'}`} />;
+  return <iframe title={title} className="mail-preview" sandbox="" referrerPolicy="no-referrer" srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https:;">${html || '<p style="font:16px sans-serif;color:#778;padding:32px">Здесь появится письмо</p>'}`} />;
 }
