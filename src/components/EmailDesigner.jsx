@@ -4,6 +4,8 @@ import { UploadOutlined } from '@ant-design/icons';
 import { post } from '../api';
 import { variables } from '../domain';
 import { addEmailFonts, editorFontsUrl, withFontLink, withoutFontLink } from '../emailFonts';
+import { addEmailGradient } from '../emailGradient';
+import { emailImage } from '../emailImages';
 import 'grapesjs/dist/css/grapes.min.css';
 import ru from 'grapesjs/locale/ru.mjs';
 
@@ -75,8 +77,11 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
       });
       instance.current = editor;
       addEmailFonts(editor);
+      addEmailGradient(editor);
       const labels = { 'sect100': 'Одна колонка', 'sect50': 'Две колонки', 'sect30': 'Три колонки', 'sect37': 'Колонки 30/70', 'button': 'Кнопка', 'divider': 'Разделитель', 'text': 'Текст', 'text-sect': 'Текстовый раздел', 'image': 'Изображение', 'quote': 'Цитата', 'link': 'Ссылка', 'link-block': 'Блок-ссылка', 'grid-items': 'Карточки', 'list-items': 'Список' };
       Object.entries(labels).forEach(([id, label]) => editor.BlockManager.get(id)?.set('label', label));
+      const imageBlock = editor.BlockManager.get('image');
+      imageBlock.set('content', emailImage(imageBlock.getContent()));
       if (value.editor_data && Object.keys(value.editor_data).length) editor.loadProjectData(value.editor_data);
       else editor.setComponents(withoutFontLink(value.html || initial));
       editor.on('load', () => { if (!cancelled) setLoading(false); });
@@ -103,7 +108,7 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
       if (instance.current !== editor) return;
       editor.AssetManager.add({ src: asset.url, name: file.name });
       if (selected?.is('image')) selected.set('src', asset.url);
-      else if (!fromDialog) editor.addComponents({ type: 'image', src: asset.url, style: { 'max-width': '100%' } });
+      else if (!fromDialog) editor.addComponents(emailImage({ src: asset.url }));
       if (fromDialog && selected?.is('image') && editor.getSelected() === selected) editor.AssetManager.close();
       message.success('Изображение добавлено');
     } catch (e) { message.error(e.message); }
