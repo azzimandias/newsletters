@@ -3,7 +3,8 @@ import { Alert, App, Button, Select, Space, Spin } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { post } from '../api';
 import { variables } from '../domain';
-import { addEmailFonts, editorFontsUrl, withFontLink, withoutFontLink } from '../emailFonts';
+import { addEmailFonts, editorFontsUrl, withoutFontLink } from '../emailFonts';
+import { exportEmailHtml } from '../emailHtml';
 import { addEmailGradient } from '../emailGradient';
 import { emailImage } from '../emailImages';
 import 'grapesjs/dist/css/grapes.min.css';
@@ -85,11 +86,10 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
       if (value.editor_data && Object.keys(value.editor_data).length) editor.loadProjectData(value.editor_data);
       else editor.setComponents(withoutFontLink(value.html || initial));
       editor.on('load', () => { if (!cancelled) setLoading(false); });
-      const capture = () => {
-        let html;
-        try { html = editor.runCommand('gjs-get-inlined-html'); } catch { html = `<style>${editor.getCss()}</style>${editor.getHtml()}`; }
-        return { html: withFontLink(html || editor.getHtml()), editor_data: editor.getProjectData(), editor_mode: 'visual' };
-      };
+      const capture = () => ({ html: exportEmailHtml(editor), editor_data: editor.getProjectData(), editor_mode: 'visual' });
+      editor.on('command:run:export-template', () => {
+        editor.Commands.get('export-template').codeEditorHtml?.setContent(exportEmailHtml(editor));
+      });
       if (captureRef) captureRef.current = capture;
       editor.on('update', () => { if (!cancelled) latest.current(capture()); });
       if (!value.html) latest.current(capture());
