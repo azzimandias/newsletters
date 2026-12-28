@@ -40,3 +40,14 @@ export function parseAddresses(value) {
   if (invalid.length) throw new Error(`Проверьте адреса: ${invalid.slice(0, 5).join(', ')}`);
   return addresses;
 }
+export function campaignAddresses(value) {
+  if (!value.trim()) return { emails: [] };
+  try {
+    const emails = parseAddresses(value);
+    if (emails.length > 1000) throw new Error('Можно добавить до 1 000 дополнительных email.');
+    if (emails.some(email => email.length > 254)) throw new Error('Длина email не должна превышать 254 символа.');
+    return { emails };
+  } catch (error) {
+    return { emails: [], error: error.message };
+  }
+}

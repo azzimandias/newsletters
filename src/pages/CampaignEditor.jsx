@@ -4,7 +4,7 @@ import { Alert, App, Button, Card, Checkbox, Collapse, Descriptions, Form, Input
 import { ArrowLeftOutlined, SaveOutlined, UploadOutlined, SendOutlined, ReloadOutlined } from '@ant-design/icons';
 import { allPages, apiUrl, get, jsonValue, patch, post } from '../api';
 import { useLoad } from '../hooks';
-import { canLaunch, date, moscowSchedule, number, reasons, variables } from '../domain';
+import { campaignAddresses, canLaunch, date, moscowSchedule, number, reasons, variables } from '../domain';
 import { PageToolbar, Failure, pager, Preview, Status } from '../components/Common';
 import Results from './Results';
 
@@ -49,6 +49,8 @@ export default function CampaignEditor({ id, company, permissions, session, navi
   const campaign = state.data?.campaign;
   const version = state.data?.version;
   const editable = permissions.edit && campaign?.status === 'draft';
+  const addressText = draft?.additionalText ?? (draft?.additional_emails || []).join('\n');
+  const additional = campaignAddresses(addressText);
   const recipients = useLoad(signal => version ? get(`campaigns/${id}/recipients`, { page: recipientPage, ...(recipientFilter === 'conflict' ? { conflict: 1 } : { status: recipientFilter }) }, signal) : Promise.resolve(null), [id, version?.id, version?.status, recipientPage, recipientFilter], version?.status === 'pending' ? 4000 : 0);
   const tests = useLoad(signal => version ? get(`campaigns/${id}/tests`, {}, signal) : Promise.resolve(null), [id, version?.id], 5000);
   const currentDraft = useRef(draft); currentDraft.current = draft;
@@ -63,12 +65,23 @@ export default function CampaignEditor({ id, company, permissions, session, navi
   function change(values) { setDraft(d => ({ ...d, ...values })); setDirty(true); }
   async function save() {
     if (!editable) return null;
+    if (additional.error) {
+      openTab('recipients');
+      message.error(additional.error);
+      return null;
+    }
     setBusy(true);
     try {
       const value = currentDraft.current;
       const fields = ['revision', 'name', 'category', 'sender_id', 'defaults', 'list_ids', 'asset_ids', 'resolutions'];
       if (templateChanged) fields.push('template_id');
-      const next = await patch(`campaigns/${id}`, Object.fromEntries(fields.map(key => [key, value[key] ?? (key === 'html' || key === 'subject' ? '' : null)])));
+      const data = Object.fromEntries(fields.map(key => [key, value[key]]));
+      data.additional_emails = additional.emails;
+      const next = await patch(`campaigns/${id}`, data);
+      if (additional.emails.length && !next.additional_emails?.length) {
+        setDraft(d => ({ ...d, revision: next.revision }));
+        throw new Error('Сервер не сохранил дополнительные email. Обновите серверную часть ERP.');
+      }
       setDraft({ ...next, defaults: next.defaults || {}, resolutions: next.resolutions || {}, list_ids: next.list_ids || [], asset_ids: next.asset_ids || [] });
       currentDraft.current = next;
       setTemplateChanged(false);
@@ -198,13 +211,20 @@ export default function CampaignEditor({ id, company, permissions, session, navi
       <Card title="Списки получателей">
         <Select aria-label="Списки получателей" mode="multiple" style={{ width: '100%', marginBottom: 12 }}
           disabled={!editable} value={draft.list_ids || []} onChange={list_ids => change({ list_ids })}
-          placeholder="Выберите один или несколько списков"
+          placeholder="Выберите списки или укажите email ниже"
           options={resources.data?.lists.map(l => ({ value: l.id, label: `${l.name} · ${l.type === 'fixed' ? 'фиксированный' : 'по фильтрам'}` })) || []}/>
-        {editable && !preparing && (dirty || version?.status !== 'ready') &&
-          <CampaignAudiencePreview companyId={campaign.company_id} listIds={draft.list_ids} category={draft.category}/>}
+        {(editable || addressText) && <Form.Item label="Дополнительные email" htmlFor="additional-emails"
+          layout="vertical" validateStatus={additional.error ? 'error' : undefined}
+          help={additional.error || 'Только для этой рассылки. Можно указать адреса без выбора списка.'}>
+          <Input.TextArea id="additional-emails" value={addressText} disabled={!editable || busy || preparing}
+            autoSize={{ minRows: 2, maxRows: 6 }} placeholder="Через запятую, точку с запятой, пробел или с новой строки"
+            onChange={event => change({ additionalText: event.target.value })}/>
+        </Form.Item>}
+        {editable && !preparing && !additional.error && (dirty || version?.status !== 'ready') &&
+          <CampaignAudiencePreview companyId={campaign.company_id} listIds={draft.list_ids} additionalEmails={additional.emails} category={draft.category}/>}
         <Space wrap>{editable && <Tooltip title="Подготовка идёт на сервере. Браузер можно закрыть и вернуться позже. Если оставить вкладку открытой, список обновится автоматически.">
         <span tabIndex={preparing ? 0 : undefined} style={{ display: 'inline-flex' }}>
-          <Button type="primary" loading={preparing} disabled={preparing || !draft.list_ids?.length || busy} onClick={prepare}>
+          <Button type="primary" loading={preparing} disabled={preparing || busy || !!additional.error || (!draft.list_ids?.length && !additional.emails.length)} onClick={prepare}>
             {preparing ? 'Подготовка…' : 'Сохранить и подготовить аудиторию'}
           </Button>
         </span>

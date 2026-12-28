@@ -20,9 +20,12 @@ export default function ListAudiencePreview({ form, companyId, listId }) {
   return <AudiencePreview key={body} body={body}/>;
 }
 
-export function CampaignAudiencePreview({ companyId, listIds, category }) {
-  if (!listIds?.length) return null;
-  const body = JSON.stringify({ company_id: companyId, list_ids: [...listIds].map(Number).sort((a, b) => a - b) });
+export function CampaignAudiencePreview({ companyId, listIds, category, additionalEmails = [] }) {
+  if (!listIds?.length && !additionalEmails.length) return null;
+  const body = JSON.stringify({
+    company_id: companyId, list_ids: [...(listIds || [])].map(Number).sort((a, b) => a - b),
+    ...(additionalEmails.length && { additional_emails: [...additionalEmails].sort() }),
+  });
   return <AudiencePreview key={body} body={body} category={category}/>;
 }
 
