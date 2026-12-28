@@ -87,6 +87,8 @@ h3 { font-size:14px; }
 .mail-preview { width:100%; flex:1; min-height:0; border:0; background:white; }
 .designer-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-bottom:8px; }
 .designer-disabled { pointer-events:none; opacity:.7; }
+.email-link-tools .ant-input-affix-wrapper { width:118px; font-family:Consolas,monospace; }
+.email-link-tools input[type=color] { width:22px; height:22px; padding:0; background:none; border:0; cursor:pointer; }
 .gjs-one-bg { background:#edf0f4; }
 .gjs-two-color { color:#35455b; }
 .gjs-three-bg { background:#dce8f3; color:#182433; }

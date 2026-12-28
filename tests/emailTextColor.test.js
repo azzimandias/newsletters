@@ -27,7 +27,10 @@ function setup() {
   return { input: form.querySelector('input'), button: form.querySelector('button'), rte };
 }
 
-it.each([['#1f4F82', '#1F4F82'], [' 00bb44 ', '#00BB44'], ['#abc', '#AABBCC'], ['F00', '#FF0000']])(
+it.each([
+  ['#1f4F82', '#1F4F82'], [' 00bb44 ', '#00BB44'], ['#abc', '#AABBCC'], ['F00', '#FF0000'],
+  ['#1с475с', '#1C475C'], ['#1c\u200b475c', '#1C475C'],
+])(
   'restores the iframe selection and applies %s', (value, expected) => {
     const { input, button, rte } = setup();
     expect(input.value).toBe('#000FFF');

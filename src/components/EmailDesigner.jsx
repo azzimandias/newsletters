@@ -7,6 +7,7 @@ import { addEmailFonts, editorFontsUrl, withoutFontLink } from '../emailFonts';
 import { exportEmailHtml } from '../emailHtml';
 import { addEmailGradient } from '../emailGradient';
 import { addEmailTextColor } from '../emailTextColor';
+import EmailLinkTools from './EmailLinkTools';
 import { emailImage } from '../emailImages';
 import 'grapesjs/dist/css/grapes.min.css';
 import ru from 'grapesjs/locale/ru.mjs';
@@ -53,6 +54,7 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
   const fileInput = useRef(null);
   const latest = useRef(onChange); latest.current = onChange;
   const [loading, setLoading] = useState(true);
+  const [link, setLink] = useState(null);
   const [error, setError] = useState('');
   const { message } = App.useApp();
   useEffect(() => {
@@ -81,6 +83,10 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
       addEmailFonts(editor);
       addEmailGradient(editor);
       addEmailTextColor(editor);
+      editor.on('component:selected', component => {
+        setLink(component.is('link') ? component : component.closestType('link'));
+      });
+      editor.on('component:deselected', () => setLink(null));
       const labels = { 'sect100': 'Одна колонка', 'sect50': 'Две колонки', 'sect30': 'Три колонки', 'sect37': 'Колонки 30/70', 'button': 'Кнопка', 'divider': 'Разделитель', 'text': 'Текст', 'text-sect': 'Текстовый раздел', 'image': 'Изображение', 'quote': 'Цитата', 'link': 'Ссылка', 'link-block': 'Блок-ссылка', 'grid-items': 'Карточки', 'list-items': 'Список' };
       Object.entries(labels).forEach(([id, label]) => editor.BlockManager.get(id)?.set('label', label));
       const imageBlock = editor.BlockManager.get('image');
@@ -117,7 +123,10 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
     finally { if (fileInput.current) fileInput.current.value = ''; }
   }
   return <div className={disabled ? 'email-designer designer-disabled' : 'email-designer'}>
-    <div className="designer-tools"><Space wrap><Button icon={<UploadOutlined/>} disabled={disabled} onClick={() => fileInput.current.click()}>Загрузить изображение</Button><Select aria-label="Добавить переменную" placeholder="Персонализация" style={{ width: 230 }} value={null} disabled={disabled} options={Object.entries(variables).map(([value, label]) => ({ value, label }))} onChange={key => { const component = instance.current?.getSelected(); if (component?.is('text')) component.components(`${component.get('content') || component.getInnerHTML()} {{${key}}}`); else instance.current?.addComponents(`<p>{{${key}}}</p>`); }}/></Space><small>Перетаскивайте блоки и редактируйте текст прямо в письме</small></div>
+    <div className="designer-tools"><Space wrap><Button icon={<UploadOutlined/>} disabled={disabled} onClick={() => fileInput.current.click()}>Загрузить изображение</Button><Select aria-label="Добавить переменную" placeholder="Персонализация" style={{ width: 230 }} value={null} disabled={disabled} options={Object.entries(variables).map(([value, label]) => ({ value, label }))} onChange={key => { const component = instance.current?.getSelected(); if (component?.is('text')) component.components(`${component.get('content') || component.getInnerHTML()} {{${key}}}`); else instance.current?.addComponents(`<p>{{${key}}}</p>`); }}/></Space>
+      {link ? <EmailLinkTools key={link.cid} editor={instance.current} link={link}/>
+        : <small>Перетаскивайте блоки и редактируйте текст прямо в письме</small>}
+    </div>
     <input ref={fileInput} type="file" accept={imageTypes} hidden onChange={e => upload(e.target.files[0])}/>
     {error && <Alert type="error" message={error}/>}<Spin spinning={loading}><div ref={container}/></Spin>
   </div>;

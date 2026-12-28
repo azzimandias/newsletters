@@ -1,11 +1,15 @@
-function hexColor(value) {
-  const digits = /^#?([a-f\d]{3}|[a-f\d]{6})$/i.exec(value.trim())?.[1];
+const hexLookalikes = { А: 'A', В: 'B', С: 'C', Е: 'E' };
+
+export function hexColor(value) {
+  // Pasted codes can include invisible separators or Cyrillic lookalikes.
+  const clean = value.trim().replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[АВСЕ]/gi, letter => hexLookalikes[letter.toUpperCase()]);
+  const digits = /^#?([a-f\d]{3}|[a-f\d]{6})$/i.exec(clean)?.[1];
   if (!digits) return '';
   return '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits).toUpperCase();
 }
 
-function currentColor(rte) {
-  const color = rte.doc.queryCommandValue('foreColor');
+export function cssColorToHex(color) {
   const rgb = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(color);
   return rgb ? '#' + rgb.slice(1).map(n => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
     : hexColor(color);
@@ -34,7 +38,7 @@ export function addEmailTextColor(editor) {
     // The text lives in the canvas iframe, while the input takes focus outside it.
     const selection = rte.selection();
     range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
-    input.value = currentColor(rte);
+    input.value = cssColorToHex(rte.doc.queryCommandValue('foreColor'));
     preview();
   }
 
