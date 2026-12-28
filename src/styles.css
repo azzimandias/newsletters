@@ -169,6 +169,13 @@ h3 { font-size:14px; }
 .editor-table-card { overflow:hidden; }
 .editor-table-card .campaign-list { border:0; border-radius:0; }
 .editor-table-card .engagement-summary { padding:12px; }
+.activity-count { padding:0; border:0; color:var(--accent); background:none; cursor:pointer; font:inherit; }
+.activity-count .anticon { font-size:13px; vertical-align:middle; }
+.activity-count:hover { text-decoration:underline; }
+.recipient-results { scroll-margin-top:110px; }
+.recipient-contact { max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:400; }
+.activity-url { white-space:normal; overflow-wrap:anywhere; }
+.activity-heading { margin:0; padding:10px 20px; font-size:13px; background:var(--page-bg); }
 .attempts-table-modal .ant-modal-content { padding:0; overflow:hidden; }
 .attempts-table-modal .ant-modal-header { padding:16px 48px 12px 20px; margin:0; }
 .attempts-table-modal .campaign-list { border:0; border-radius:0; }
