@@ -6,6 +6,7 @@ import { get, jsonValue, post, put, remove } from '../api';
 import { useLoad } from '../hooks';
 import { filters, parseAddresses, sources } from '../domain';
 import { Blank, Failure, PageHead, pager } from '../components/Common';
+import ListAudiencePreview, { listFilters } from '../components/ListAudiencePreview';
 
 export default function Lists({ company, permissions }) {
   const { message } = App.useApp();
@@ -23,14 +24,9 @@ export default function Lists({ company, permissions }) {
   async function save() {
     try {
       const values = await form.validateFields(); setBusy(true);
-      const conditions = { sources: values.sources };
-      const previous = jsonValue(editing.filters, {});
-      if (previous.legacy_manager_ids?.length) conditions.legacy_manager_ids = previous.legacy_manager_ids;
+      const conditions = listFilters(form.getFieldsValue(true));
       for (const key of Object.keys(filters)) {
-        if (values[key]?.length) {
-          if (values[key].some(id => !/^\d+$/.test(String(id)) || Number(id) < 1)) throw new Error(`Проверьте поле «${filters[key]}».`);
-          conditions[key] = values[key].map(Number);
-        }
+        if (conditions[key]?.some(id => !Number.isSafeInteger(id) || id < 1)) throw new Error(`Проверьте поле «${filters[key]}».`);
       }
       const data = { company_id: company.id, name: values.name, type: values.type, filters: values.type === 'dynamic' ? conditions : {} };
       if (editing.id) await put(`lists/${editing.id}`, data); else await post('lists', data);
@@ -47,7 +43,12 @@ export default function Lists({ company, permissions }) {
     ]}/></Card>
     <Modal open={editing !== null} title={editing?.id ? 'Редактировать список' : 'Новый список'} width={750} okText="Сохранить" confirmLoading={busy} onOk={save} onCancel={() => setEditing(null)} destroyOnClose>
       <Form form={form} layout="vertical"><Form.Item name="name" label="Название" rules={[{ required: true, whitespace: true, message: 'Укажите название' }]}><Input maxLength={255}/></Form.Item><Form.Item name="type" label="Тип списка"><Select options={[{ value: 'fixed', label: 'Фиксированный — конкретные адреса' }, { value: 'dynamic', label: 'По фильтрам — актуальный состав при подготовке' }]}/></Form.Item>
-      {type === 'dynamic' && <><Form.Item name="sources" label="Источники" rules={[{ required: true, type: 'array', min: 1, message: 'Выберите источник' }]}><Select mode="multiple" options={sources}/></Form.Item><Alert type="info" message="Фильтры основного и старого справочников задаются отдельно. Пустое поле не ограничивает подбор."/><div className="field-grid">{Object.entries(filters).filter(([key]) => key !== 'legacy_manager_ids').map(([key, label]) => <Form.Item key={key} name={key} label={label}><FilterSelect field={key} companyId={company.id}/></Form.Item>)}</div></>}
+      {type === 'dynamic' && <>
+        <Form.Item name="sources" label="Источники" rules={[{ required: true, type: 'array', min: 1, message: 'Выберите источник' }]}><Select mode="multiple" options={sources}/></Form.Item>
+        {editing && <ListAudiencePreview form={form} companyId={company.id} listId={editing.id}/>}
+        <Alert type="info" message="Фильтры основного и старого справочников задаются отдельно. Пустое поле не ограничивает подбор."/>
+        <div className="field-grid">{Object.entries(filters).filter(([key]) => key !== 'legacy_manager_ids').map(([key, label]) => <Form.Item key={key} name={key} label={label}><FilterSelect field={key} companyId={company.id}/></Form.Item>)}</div>
+      </>}
       </Form>
     </Modal>
     <Drawer open={Boolean(selected)} title={selected?.name} width={1000} onClose={() => setSelected(null)} destroyOnClose>{selected && <Members key={selected.id} list={selected} company={company} editable={permissions.edit}/>}</Drawer>
