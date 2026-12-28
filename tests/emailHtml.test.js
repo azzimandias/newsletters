@@ -63,6 +63,7 @@ it('exports an oversized column as centered, flush Outlook rows and keeps the ed
     for (const [i, image] of [...doc.images].entries()) {
       expect(image.parentElement).toBe(table.rows[i].cells[0]);
       expect(image.style.display).toBe('block');
+      expect(image.style.height).toBe('auto');
       expect(image.width).toBe(650);
       expect(image.getAttribute('alt')).toBe(i ? '' : 'Открытка');
     }
@@ -77,6 +78,31 @@ it('exports an oversized column as centered, flush Outlook rows and keeps the ed
     expect(outlookHtml(html)).toBe(html);
   } finally {
     editor.destroy();
+  }
+});
+
+it('fits previously exported banners in a narrow preview without stretching icons or changing columns', () => {
+  const saved = `<table width="650" style="width:650px"><tr><td width="650" style="width:650px">
+    <img width="650" height="520" style="display:block;width:650px;height:520px;max-width:100%" src="a.gif">
+    <img width="650" height="610" style="display:block;width:650px;max-width:100%" src="b.png">
+    <table width="650"><tr><td width="650"><table width="100%"><tr>
+      <td width="50%"><img width="24" height="24" style="height:24px" src="icon.png"></td><td>Контакты</td>
+    </tr></table></td></tr></table>
+  </td></tr></table>`;
+  for (const html of [templatePreviewHtml(saved), outlookHtml(saved)]) {
+    const doc = parse(html);
+    const [main, footer, columns] = doc.querySelectorAll('table');
+    for (const table of [main, footer]) {
+      expect(table.style.maxWidth).toBe('100%');
+      expect(table.style.tableLayout).toBe('fixed');
+      expect(table.rows[0].cells[0].style.width).toBe('100%');
+    }
+    expect(columns.style.tableLayout).toBe('');
+    for (const image of [...doc.images].slice(0, 2)) {
+      expect(image.style.height).toBe('auto');
+      expect(image.style.getPropertyPriority('height')).toBe('important');
+    }
+    expect(doc.images[2].style.height).toBe('24px');
   }
 });
 

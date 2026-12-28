@@ -1,4 +1,5 @@
 import { withFontLink } from './emailFonts.js';
+import { fitEmailImages } from './emailImages.js';
 
 function pixels(element, name) {
   const value = element.style[name] || element.getAttribute(name) || '';
@@ -125,6 +126,7 @@ export function outlookHtml(html, canvasImages = []) {
   const tables = [...doc.querySelectorAll('table')];
   tables.forEach(stackSlices);
   tables.forEach(prepareTable);
+  fitEmailImages(doc);
   const result = doc.head.childNodes.length ? doc.documentElement.outerHTML : doc.body.outerHTML;
   // outerHTML omits the slash. Leave comments, styles and quoted attributes intact.
   return result.replace(/<!--[\s\S]*?-->|<style\b[^>]*>[\s\S]*?<\/style>|<([a-z][\w:-]*)(?:[^">]|"[^"]*")*>/gi,
