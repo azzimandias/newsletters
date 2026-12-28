@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Alert, Button, Checkbox, Empty, Modal, Space, Tag, Typography } from 'antd';
 import { localPreviewImages, previewImages } from '../previewImages';
+import { templatePreviewHtml } from '../templatePreview';
 import { ReloadOutlined } from '@ant-design/icons';
 import { statusLabels, statusColors } from '../domain';
 
@@ -20,10 +21,11 @@ export function PageHead({ title, children }) {
 }
 export function Blank({ title = 'Пока ничего нет', description, children }) { return <div className="blank"><Empty description={<><h3>{title}</h3><p>{description}</p></>}>{children}</Empty></div>; }
 export const pager = (data, onChange) => ({ current: data?.current_page || 1, total: data?.total || 0, pageSize: data?.per_page || 25, showSizeChanger: false, showTotal: total => `Всего: ${total}`, onChange });
-export function Preview({ message, onClose }) {
+export function Preview({ message, onClose, template = false }) {
   const title = message.name || message.subject || 'Предпросмотр письма';
   const [usePublicUrls, setUsePublicUrls] = useState(false);
-  const { html: original, warning } = useMemo(() => previewImages(message.html || '', message.editor_data), [message]);
+  const { html: source, warning } = useMemo(() => previewImages(message.html || '', message.editor_data), [message]);
+  const original = useMemo(() => template ? templatePreviewHtml(source) : source, [source, template]);
   const local = useMemo(() => localPreviewImages(original), [original]);
   const html = usePublicUrls ? original : local;
   const imageSources = location.protocol === 'http:' ? 'http: https: data:' : 'https: data:';

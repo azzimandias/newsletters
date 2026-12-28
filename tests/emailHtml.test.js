@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import grapesjs from 'grapesjs';
 import newsletter from 'grapesjs-preset-newsletter';
 import { exportEmailHtml, outlookHtml } from '../src/emailHtml';
+import { templatePreviewHtml } from '../src/templatePreview';
 
 const urls = ['a', 'b'].map(key => 'https://example.org/api/mailings/public/image/' + key.repeat(64));
 const preset = 'box-sizing:border-box; margin:0 auto 10px auto; padding:5px 5px 5px 5px;';
@@ -19,6 +20,23 @@ const postcard = `<body style="margin:0">
 function parse(html) {
   return new DOMParser().parseFromString(html, 'text/html');
 }
+
+it('shows the inactive unsubscribe sample below a template without changing its layout or links', () => {
+  const html = '<html><head><style>body{margin:0}</style></head><body style="color:red"><table><tr><td><a href="mailto:test@example.org">Почта</a></td></tr></table></body></html>';
+  const doc = parse(templatePreviewHtml(html));
+  expect(doc.head.querySelector('style').textContent).toBe('body{margin:0}');
+  expect(doc.body.style.color).toBe('red');
+  expect(doc.links).toHaveLength(1);
+  expect(doc.links[0].href).toBe('mailto:test@example.org');
+  const footer = doc.body.lastElementChild;
+  expect(footer.previousElementSibling.tagName).toBe('TABLE');
+  expect(footer.style.textAlign).toBe('center');
+  expect(footer.textContent.trim()).toBe('Отписаться от рассылок этой компании');
+  expect(footer.firstElementChild.style.fontSize).toBe('12px');
+  expect(footer.firstElementChild.style.color).toBe('rgb(112, 112, 112)');
+  expect(footer.firstElementChild.style.textDecoration).toBe('underline');
+  expect(templatePreviewHtml('')).toBe('');
+});
 
 it('exports an oversized column as centered, flush Outlook rows and keeps the editor project intact', () => {
   const editor = grapesjs.init({ headless: true, storageManager: false, plugins: [newsletter] });

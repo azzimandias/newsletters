@@ -113,7 +113,7 @@ export default function CampaignEditor({ id, company, permissions, session, navi
     catch (e) { message.error(e.message); } finally { setBusy(false); }
   }
   async function loadPreview() {
-    try { setPreview(await post(`campaigns/${id}/preview`, { recipient_id: selectedRecipient })); } catch (e) { message.error(e.message); }
+    try { setPreview({ message: await post(`campaigns/${id}/preview`, { recipient_id: selectedRecipient }) }); } catch (e) { message.error(e.message); }
   }
   async function launch() {
     if (launchVersion !== version?.id || !confirmedAudience || !canLaunch({ campaign, version, tests: tests.data?.data, dirty, canSend: permissions.send })) return;
@@ -173,7 +173,7 @@ export default function CampaignEditor({ id, company, permissions, session, navi
             value={draft.template_id || undefined} disabled={!editable} loading={resources.loading}
             options={(resources.data?.templates || []).map(t => ({ value: t.id, label: t.name }))}
             onChange={id => applyTemplate(resources.data.templates.find(t => t.id === id))} />
-          <Button disabled={!draft.html} onClick={() => setPreview({ subject: draft.subject, html: draft.html, editor_data: draft.editor_data })}>Предпросмотр шаблона</Button>
+          <Button disabled={!draft.html} onClick={() => setPreview({ template: true, message: { subject: draft.subject, html: draft.html, editor_data: draft.editor_data } })}>Предпросмотр шаблона</Button>
           {editable && selectedTemplate && (selectedTemplate.company_id || session.user.super) &&
             <Button onClick={() => setEditingTemplate(selectedTemplate)}>Редактировать шаблон</Button>}
           {editable && <Button onClick={() => setEditingTemplate({ company_id: company.id, name: '', subject: '', html: '', editor_mode: 'visual' })}>Создать шаблон</Button>}
@@ -220,7 +220,7 @@ export default function CampaignEditor({ id, company, permissions, session, navi
       </> },
       { key: 'results', label: 'Результаты', children: (permissions.statistics ? <Results id={id} version={version}/> : <Alert type="info" message="Для просмотра результатов необходимо право статистики."/>)}
     ]} />
-    {preview && <Preview message={preview} onClose={() => setPreview(null)}/>}
+    {preview && <Preview {...preview} onClose={() => setPreview(null)}/>}
     <Modal open={launchOpen} title="Подтверждение массовой отправки" okText={sendMode === 'now' ? 'Запустить рассылку' : 'Запланировать'} okButtonProps={{ disabled: !confirmedAudience || !mayLaunch || launchVersion !== version?.id }} confirmLoading={busy} onOk={launch} onCancel={() => setLaunchOpen(false)}>
       <Descriptions column={1} bordered size="small" items={[{ key: 'company', label: 'Компания', children: company.name }, { key: 'sender', label: 'Отправитель', children: sender ? `${sender.name} <${sender.email}>` : '—' }, { key: 'subject', label: 'Тема', children: campaign?.subject }, { key: 'audience', label: 'Получателей', children: number(version?.recipient_count) }, { key: 'assets', label: 'Вложения', children: (resources.data?.assets || []).filter(a => (campaign?.asset_ids || []).includes(a.id)).map(a => a.name).join(', ') || 'Нет' }, { key: 'time', label: 'Начало', children: sendMode === 'now' ? 'Сразу' : `${schedule.replace('T', ' ')} МСК` }]}/><p><Checkbox checked={confirmedAudience} onChange={e => setConfirmedAudience(e.target.checked)}>Проверены письмо, компания, вложения и итоговая аудитория.</Checkbox></p><Alert type="info" message="Уже переданные письма нельзя отозвать. Новые отписки будут проверены перед отправкой."/>
     </Modal>
