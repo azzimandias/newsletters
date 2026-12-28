@@ -9,6 +9,7 @@ import { PageToolbar, Failure, pager, Preview, Status } from '../components/Comm
 import Results from './Results';
 
 import TemplateEditor from '../components/TemplateEditor';
+import { CampaignAudiencePreview } from '../components/ListAudiencePreview';
 
 const tabKeys = ['letter', 'recipients', 'launch', 'results'];
 
@@ -194,7 +195,14 @@ export default function CampaignEditor({ id, company, permissions, session, navi
       <div className="page-actions"><Button type="primary" onClick={() => openTab('recipients')}>К получателям</Button></div>
       </> },
       { key: 'recipients', label: 'Получатели', children: <>
-      <Card title="Списки получателей"><Select aria-label="Списки получателей" mode="multiple" style={{ width: '100%' }} disabled={!editable} value={draft.list_ids || []} onChange={list_ids => change({ list_ids })} placeholder="Выберите один или несколько списков" options={resources.data?.lists.map(l => ({ value: l.id, label: `${l.name} · ${l.type === 'fixed' ? 'фиксированный' : 'по фильтрам'}` })) || []}/><p className="muted">Повторяющиеся адреса объединяются. Исключения и отписки учитываются автоматически.</p><Space wrap>{editable && <Tooltip title="Подготовка идёт на сервере. Браузер можно закрыть и вернуться позже. Если оставить вкладку открытой, список обновится автоматически.">
+      <Card title="Списки получателей">
+        <Select aria-label="Списки получателей" mode="multiple" style={{ width: '100%', marginBottom: 12 }}
+          disabled={!editable} value={draft.list_ids || []} onChange={list_ids => change({ list_ids })}
+          placeholder="Выберите один или несколько списков"
+          options={resources.data?.lists.map(l => ({ value: l.id, label: `${l.name} · ${l.type === 'fixed' ? 'фиксированный' : 'по фильтрам'}` })) || []}/>
+        {editable && !preparing && (dirty || version?.status !== 'ready') &&
+          <CampaignAudiencePreview companyId={campaign.company_id} listIds={draft.list_ids} category={draft.category}/>}
+        <Space wrap>{editable && <Tooltip title="Подготовка идёт на сервере. Браузер можно закрыть и вернуться позже. Если оставить вкладку открытой, список обновится автоматически.">
         <span tabIndex={preparing ? 0 : undefined} style={{ display: 'inline-flex' }}>
           <Button type="primary" loading={preparing} disabled={preparing || !draft.list_ids?.length || busy} onClick={prepare}>
             {preparing ? 'Подготовка…' : 'Сохранить и подготовить аудиторию'}

@@ -17,6 +17,16 @@ export default function ListAudiencePreview({ form, companyId, listId }) {
   const conditions = Form.useWatch(listFilters, { form, preserve: true });
   const body = conditions?.sources?.length
     ? JSON.stringify({ company_id: companyId, list_id: listId, filters: conditions }) : '';
+  return <AudiencePreview key={body} body={body}/>;
+}
+
+export function CampaignAudiencePreview({ companyId, listIds, category }) {
+  if (!listIds?.length) return null;
+  const body = JSON.stringify({ company_id: companyId, list_ids: [...listIds].map(Number).sort((a, b) => a - b) });
+  return <AudiencePreview key={body} body={body} category={category}/>;
+}
+
+function AudiencePreview({ body, category }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
 
@@ -45,15 +55,18 @@ export default function ListAudiencePreview({ form, companyId, listId }) {
     </div>
     {!body ? <span className="muted">Выберите хотя бы один источник.</span>
       : current?.error ? <Alert type="warning" showIcon message="Не удалось посчитать адресатов"
-        description={current.error.status === 404 ? 'Обновите серверную часть ERP для подсчёта по фильтрам.' : current.error.message}
+        description={current.error.status === 404 ? 'Список недоступен. Обновите страницу и проверьте выбор.' : current.error.message}
         action={<Button size="small" onClick={() => setRetry(n => n + 1)}>Повторить</Button>}/>
       : <>
         <dl className="list-counts">
           <div><dt>Уникальные email</dt><dd>{counts ? number(counts.unique) : '—'}</dd></div>
-          <div><dt>Новости и предложения</dt><dd>{counts ? number(counts.general) : '—'}</dd></div>
-          <div><dt>Семинары</dt><dd>{counts ? number(counts.seminar) : '—'}</dd></div>
+          {[['general', 'Новости и предложения'], ['seminar', 'Семинары']].map(([key, label]) =>
+            <div key={key} className={category === key ? 'selected-category' : undefined}>
+              <dt>{label}{category === key && <strong> · К отправке</strong>}</dt>
+              <dd>{counts ? number(counts[key]) : '—'}</dd>
+            </div>)}
         </dl>
-        <div className="muted">В обеих категориях учтены отписки и блокировки. Итоговое число уточняется при подготовке рассылки.</div>
+        <div className="muted">{category && 'Повторяющиеся адреса объединены, исключения всех списков учтены. '}В обеих категориях учтены отписки и блокировки. Итоговое число уточняется при подготовке рассылки.</div>
       </>}
   </section>;
 }

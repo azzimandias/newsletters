@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Form } from 'antd';
 import { request } from '../src/api';
-import ListAudiencePreview from '../src/components/ListAudiencePreview';
+import ListAudiencePreview, { CampaignAudiencePreview } from '../src/components/ListAudiencePreview';
 
 vi.mock('../src/api', () => ({ request: vi.fn() }));
 
@@ -30,6 +30,33 @@ afterEach(() => {
 
 const advance = () => act(async () => { await vi.advanceTimersByTimeAsync(700); });
 const change = values => act(() => form.setFieldsValue(values));
+
+it('counts all selected lists together and marks the active campaign category', async () => {
+  request.mockResolvedValue({ unique: 101, general: 32, seminar: 70 });
+  const preview = (ids, category = 'general') =>
+    <CampaignAudiencePreview companyId={9} listIds={ids} category={category}/>;
+  const { rerender } = render(preview([]));
+  await advance();
+  expect(request).not.toHaveBeenCalled();
+  rerender(preview([5]));
+  rerender(preview([5, 2]));
+  await advance();
+  expect(request).toHaveBeenCalledWith('lists/preview', expect.objectContaining({
+    method: 'POST', data: { company_id: 9, list_ids: [2, 5] },
+  }));
+  expect(screen.getByText('32').parentElement.textContent).toContain('К отправке');
+  rerender(preview([2, 5], 'seminar'));
+  await advance();
+  expect(screen.getByText('70').parentElement.textContent).toContain('К отправке');
+  expect(screen.getByText('32').parentElement.textContent).not.toContain('К отправке');
+  expect(request).toHaveBeenCalledTimes(1);
+  rerender(preview([5]));
+  expect(screen.queryByText('101')).toBeNull();
+  await advance();
+  expect(request).toHaveBeenCalledTimes(2);
+  rerender(preview([]));
+  expect(screen.queryByText('Предварительный подсчёт')).toBeNull();
+});
 
 it('debounces filter changes, ignores the list name and discards obsolete responses', async () => {
   let finish;
