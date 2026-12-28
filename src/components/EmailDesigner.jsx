@@ -6,6 +6,7 @@ import { variables } from '../domain';
 import { addEmailFonts, editorFontsUrl, withoutFontLink } from '../emailFonts';
 import { exportEmailHtml } from '../emailHtml';
 import { addEmailGradient } from '../emailGradient';
+import { addEmailTextColor } from '../emailTextColor';
 import { emailImage } from '../emailImages';
 import 'grapesjs/dist/css/grapes.min.css';
 import ru from 'grapesjs/locale/ru.mjs';
@@ -79,6 +80,7 @@ export default function EmailDesigner({ value, companyId, onChange, disabled, ca
       instance.current = editor;
       addEmailFonts(editor);
       addEmailGradient(editor);
+      addEmailTextColor(editor);
       const labels = { 'sect100': 'Одна колонка', 'sect50': 'Две колонки', 'sect30': 'Три колонки', 'sect37': 'Колонки 30/70', 'button': 'Кнопка', 'divider': 'Разделитель', 'text': 'Текст', 'text-sect': 'Текстовый раздел', 'image': 'Изображение', 'quote': 'Цитата', 'link': 'Ссылка', 'link-block': 'Блок-ссылка', 'grid-items': 'Карточки', 'list-items': 'Список' };
       Object.entries(labels).forEach(([id, label]) => editor.BlockManager.get(id)?.set('label', label));
       const imageBlock = editor.BlockManager.get('image');
