@@ -17,6 +17,12 @@ export const filters = {
 };
 export const date = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Moscow' }).format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value.replace(' ', 'T')}Z`)) : '—';
 export const number = value => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
+export function eventActor(id, { actor_name }) {
+  if (id == null) return 'Система';
+  const name = actor_name?.trim();
+  return name ? `№ ${id} · ${name}` : `№ ${id}`;
+}
+
 export function moscowSchedule(value) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value || '')) throw new Error('Укажите дату и время отправки.');
   const result = `${value}:00+03:00`;

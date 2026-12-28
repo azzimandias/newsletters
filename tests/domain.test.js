@@ -1,5 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { canLaunch, moscowSchedule, parseAddresses, date } from '../src/domain';
+import { canLaunch, eventActor, moscowSchedule, parseAddresses, date } from '../src/domain';
+
+describe('Пользователь в журнале рассылки', () => {
+  it('показывает ID и ФИО сотрудника', () => {
+    expect(eventActor(486, { actor_name: 'Иванов Иван Иванович' })).toBe('№ 486 · Иванов Иван Иванович');
+  });
+  it('сохраняет ID без ФИО и отличает системные действия', () => {
+    expect(eventActor(486, {})).toBe('№ 486');
+    expect(eventActor(486, { actor_name: null })).toBe('№ 486');
+    expect(eventActor(null, { actor_name: null })).toBe('Система');
+  });
+});
 
 describe('Запуск только проверенной версии', () => {
   const data = { campaign: { status: 'draft' }, version: { id: 12, status: 'ready', recipient_count: 800, conflict_count: 0 }, tests: [{ version_id: 12, status: 'submitted', checked_at: '2026-11-03T10:00:00Z' }], dirty: false, canSend: true };
