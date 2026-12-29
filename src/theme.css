@@ -72,6 +72,7 @@ html[data-page-theme="main"] .ant-table-wrapper { display:flex; flex-direction:c
 html[data-page-theme="main"] .ant-table-wrapper > .ant-spin-nested-loading,
 html[data-page-theme="main"] .ant-table-wrapper > .ant-spin-nested-loading > .ant-spin-container { display:flex; flex-direction:column; flex:1; min-width:0; }
 html[data-page-theme="main"] .ant-table-wrapper .ant-table { flex:1; min-height:calc(var(--ui-heading-height) + 8 * var(--ui-row-height)); background:var(--ui-surface); }
+html[data-page-theme="main"] .results-table .ant-table { flex:none; min-height:0; }
 html[data-page-theme="main"] .ant-table-wrapper .ant-table-pagination { flex:none; margin-top:auto !important; }
 html[data-page-theme="main"] .ant-table-wrapper .ant-table-container { min-height:inherit; }
 html[data-page-theme="main"] .page-content--table > .blank { flex:1; background:var(--ui-surface); border:1px solid var(--ui-border); }

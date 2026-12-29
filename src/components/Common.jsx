@@ -4,7 +4,7 @@ import { Alert, Button, Checkbox, Empty, Modal, Space, Tag, Typography } from 'a
 import { localPreviewImages, previewImages } from '../previewImages';
 import { templatePreviewHtml } from '../templatePreview';
 import { ReloadOutlined } from '@ant-design/icons';
-import { statusLabels, statusColors } from '../domain';
+import { number, statusLabels, statusColors } from '../domain';
 
 export function Status({ value }) { return <Tag color={statusColors[value]}>{statusLabels[value] || value || '—'}</Tag>; }
 export function Failure({ error, retry }) {
@@ -20,7 +20,7 @@ export function PageHead({ title, children }) {
   return <PageToolbar><div className="page-head ui-pagebar ui-pagebar--split"><h1>{title}</h1><Space wrap>{children}</Space></div></PageToolbar>;
 }
 export function Blank({ title = 'Пока ничего нет', description, children }) { return <div className="blank"><Empty description={<><h3>{title}</h3><p>{description}</p></>}>{children}</Empty></div>; }
-export const pager = (data, onChange) => ({ current: data?.current_page || 1, total: data?.total || 0, pageSize: data?.per_page || 25, showSizeChanger: false, showTotal: total => `Всего: ${total}`, onChange });
+export const pager = (data, onChange) => ({ current: data?.current_page || 1, total: data?.total || 0, pageSize: data?.per_page || 25, showSizeChanger: false, showTotal: total => `Всего: ${number(total)}`, onChange });
 export function Preview({ message, onClose, template = false }) {
   const title = message.name || message.subject || 'Предпросмотр письма';
   const [usePublicUrls, setUsePublicUrls] = useState(false);

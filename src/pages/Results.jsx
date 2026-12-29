@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { Card, Modal, Select, Space, Statistic, Table, Tag } from 'antd';
-import { ArrowDownOutlined } from '@ant-design/icons';
 import { get } from '../api';
 import { useLoad } from '../hooks';
 import { date, eventActor, number, reasons, statusLabels } from '../domain';
 import { Failure, pager, Status } from '../components/Common';
+import SendingMonitor from '../components/SendingMonitor';
 
 const tableClass = 'campaigns-table campaign-list';
+const resultsTableClass = `${tableClass} results-table`;
+const visibleEventRows = 10;
 const actionLabels = { open: 'Открытие', click: 'Переход', unsubscribe: 'Отписка зарегистрирована' };
 const actions = [
   { value: '', label: 'Все действия' },
@@ -22,8 +24,8 @@ const statuses = [
 
 function ActivityStat({ title, value, onShow }) {
   return <Statistic title={title} value={value || 0} formatter={count => Number(count) > 0
-    ? <button className="activity-count" onClick={onShow} aria-label={`${title} · показать адресатов`}>
-      {number(count)} <ArrowDownOutlined/>
+    ? <button type="button" className="activity-count" onClick={onShow} title="Показать адресатов" aria-label={`${title} · показать адресатов`}>
+      {number(count)}
     </button> : '0'}/>;
 }
 
@@ -65,20 +67,21 @@ function RecipientDetails({ id, recipient, onClose }) {
   </Modal>;
 }
 
-export default function Results({ id, version }) {
+export default function Results({ id, version, canManageSmtp = false }) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [filter, setFilter] = useState('');
   const [recipient, setRecipient] = useState(null);
   const resultsRef = useRef(null);
   const linkId = filter.startsWith('link:') ? filter.slice(5) : undefined;
-  const stats = useLoad(signal => get(`campaigns/${id}/statistics`, {}, signal), [id], 7000);
+  const stats = useLoad(signal => get(`campaigns/${id}/statistics`, {}, signal), [id, version?.id], 7000);
   const recipients = useLoad(signal => get(`campaigns/${id}/results`, {
     page, status, activity: linkId ? 'click' : filter, link_id: linkId,
   }, signal), [id, page, status, filter], 7000);
   const journal = useLoad(signal => get(`campaigns/${id}/journal`, {}, signal), [id], 10000);
   const tracking = stats.data?.tracking || [];
   const links = stats.data?.links || [];
+  const events = journal.data?.data || [];
 
   function showRecipients(value) {
     setStatus('');
@@ -88,14 +91,17 @@ export default function Results({ id, version }) {
   }
 
   return <><Failure error={stats.error} retry={stats.refresh}/><div className="stat-grid">
-    <Card><Statistic title="К отправке в снимке" value={version?.recipient_count || 0}/></Card>
-    <Card><Statistic title="Ожидают" value={Number(stats.data?.sending.pending || 0) + Number(stats.data?.sending.retry_wait || 0)}/></Card>
-    <Card><Statistic title="Передано SMTP" value={stats.data?.sending.submitted || 0}/></Card>
-    <Card><Statistic title="Ошибки / неизвестно" value={`${stats.data?.sending.failed || 0} / ${stats.data?.sending.unknown || 0}`}/></Card>
-    <Card><Statistic title="Доставлено / возвраты" value={`${stats.data?.delivery.delivered || 0} / ${stats.data?.delivery.bounced || 0}`}/></Card>
+    <Card><Statistic title="К отправке в снимке" value={version?.recipient_count || 0} formatter={number}/></Card>
+    <Card><Statistic title="Ожидают" value={Number(stats.data?.sending.pending || 0) + Number(stats.data?.sending.retry_wait || 0)} formatter={number}/></Card>
+    <Card><Statistic title="Передано SMTP" value={stats.data?.sending.submitted || 0} formatter={number}/></Card>
+    <Card><Statistic title="Ошибки / неизвестно" value={`${number(stats.data?.sending.failed)} / ${number(stats.data?.sending.unknown)}`}/></Card>
+    <Card><Statistic title="Доставлено / возвраты" value={`${number(stats.data?.delivery.delivered)} / ${number(stats.data?.delivery.bounced)}`}/></Card>
     <Card><ActivityStat title="Отписки" value={stats.data?.unsubscribes} onShow={() => showRecipients('unsubscribe')}/></Card>
   </div>
   <p className="muted">Передача SMTP не означает доставку. Доставка и возвраты появляются при получении подтверждённых событий почтового сервера.</p>
+  {stats.data?.monitor && <SendingMonitor key={id} id={id} monitor={stats.data.monitor}
+    retries={stats.data.sending.retry_wait} canManage={canManageSmtp} stale={!!stats.error}
+    onRefresh={() => { stats.refresh(); journal.refresh(); }}/>}
   <Card className="table-card editor-table-card" title="Вовлечённость">
     <div className="engagement-summary">
       <div className="stat-grid four">
@@ -109,15 +115,8 @@ export default function Results({ id, version }) {
           ];
         })}
       </div>
-      <p className="muted">Нажмите на число, чтобы увидеть адресатов. Почтовые роботы могут открывать письма и ссылки, а блокировка картинок скрывает часть открытий.</p>
+      <p className="muted">Нажмите на подчёркнутое число, чтобы увидеть адресатов. Почтовые роботы могут открывать письма и ссылки, а блокировка картинок скрывает часть открытий.</p>
     </div>
-    {links.length > 0 && <Table className={tableClass} rowKey="link_id" size="small"
-      pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }} dataSource={links} scroll={{ x: 640 }} columns={[
-        { title: 'Ссылка', render: (_, row) => <button className="text-button activity-url"
-          onClick={() => showRecipients(`link:${row.link_id}`)}>{row.url || `№ ${row.link_id}`}</button> },
-        { title: 'Всего переходов', dataIndex: 'total', width: 140 },
-        { title: 'Уникальных адресатов', dataIndex: 'unique_recipients', width: 180 },
-      ]}/>}
   </Card>
   <div ref={resultsRef} className="recipient-results">
     <Card className="table-card editor-table-card" title="Результат по адресатам"
@@ -133,8 +132,9 @@ export default function Results({ id, version }) {
         {links.find(link => String(link.link_id) === linkId)?.url}
       </div>}
       <Failure error={recipients.error} retry={recipients.refresh}/>
-      <Table className={tableClass} rowKey="id" dataSource={recipients.data?.data || []}
-        pagination={pager(recipients.data, setPage)} loading={recipients.loading} scroll={{ x: 'max-content' }}
+      <Table className={resultsTableClass} rowKey="id" dataSource={recipients.data?.data || []}
+        pagination={{ ...pager(recipients.data, setPage), hideOnSinglePage: true }}
+        loading={recipients.loading} scroll={{ x: 'max-content' }}
         columns={[
           { title: 'Email · история', dataIndex: 'email', render: (email, row) => {
             const contact = contactInfo(row);
@@ -148,15 +148,33 @@ export default function Results({ id, version }) {
           { title: 'Отправка', dataIndex: 'status', render: value => <Status value={value}/> },
           { title: 'Доставка', dataIndex: 'delivery_status', render: value => value === 'unknown' ? 'Нет сведений' : <Status value={value}/> },
           { title: 'Причина', dataIndex: 'reason', render: value => reasons[value] || value || '—' },
-          { title: 'Попыток', dataIndex: 'attempt_count' },
+          { title: 'Попыток', dataIndex: 'attempt_count', render: number },
           { title: 'Передано · МСК', dataIndex: 'submitted_at', render: date },
         ]}/>
     </Card>
   </div>
-  <Card className="table-card editor-table-card" title="Последние события рассылки"><Failure error={journal.error} retry={journal.refresh}/><Table scroll={{ x: 'max-content' }} className="campaigns-table campaign-list" size="small" rowKey="id" dataSource={journal.data?.data || []} pagination={false} columns={[{ title: 'Время · МСК', dataIndex: 'created_at', render: date }, { title: 'Действие', dataIndex: 'action', render: eventLabel }, { title: 'Пользователь', dataIndex: 'actor_id', render: eventActor }]}/></Card>
+  {links.length > 0 && <Card className="table-card editor-table-card" title="Переходы по ссылкам">
+    <Table className={resultsTableClass} rowKey="link_id" size="small"
+      pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }} dataSource={links} scroll={{ x: 640 }} columns={[
+        { title: 'Ссылка', render: (_, row) => <button className="text-button activity-url"
+          onClick={() => showRecipients(`link:${row.link_id}`)}>{row.url || `№ ${row.link_id}`}</button> },
+        { title: 'Всего переходов', dataIndex: 'total', render: number, width: 140 },
+        { title: 'Уникальных адресатов', dataIndex: 'unique_recipients', render: number, width: 180 },
+      ]}/>
+  </Card>}
+  <Card className="table-card editor-table-card" title="Последние события рассылки">
+    <Failure error={journal.error} retry={journal.refresh}/>
+    <Table className={resultsTableClass} size="small" rowKey="id" dataSource={events} pagination={false}
+      scroll={{ x: 'max-content', y: events.length > visibleEventRows ? `calc(${visibleEventRows} * var(--ui-row-height))` : undefined }}
+      columns={[
+        { title: 'Время · МСК', dataIndex: 'created_at', render: date },
+        { title: 'Действие', dataIndex: 'action', render: eventLabel },
+        { title: 'Пользователь', dataIndex: 'actor_id', render: eventActor },
+      ]}/>
+  </Card>
   {recipient && <RecipientDetails id={id} recipient={recipient} onClose={() => setRecipient(null)}/>}
   </>;
 }
 
-export const eventLabels = { 'campaign.created': 'Создан черновик', 'campaign.edited': 'Изменён черновик', 'campaign.preparing': 'Подготовка аудитории', 'campaign.confirmed': 'Подтверждён запуск', 'campaign.started': 'Начата отправка', 'campaign.pause': 'Пауза', 'campaign.resume': 'Возобновление', 'campaign.cancel': 'Отмена', 'campaign.draft': 'Возврат в черновик', 'campaign.completed': 'Отправка завершена', 'campaign.auto_paused': 'Автоматическая пауза', 'campaign.copied': 'Создана копия', 'campaign.test_requested': 'Запрошен тест', 'campaign.test_checked': 'Тест проверен', 'recipient.feedback': 'Получен результат SMTP' };
+export const eventLabels = { 'campaign.created': 'Создан черновик', 'campaign.edited': 'Изменён черновик', 'campaign.preparing': 'Подготовка аудитории', 'campaign.confirmed': 'Подтверждён запуск', 'campaign.started': 'Начата отправка', 'campaign.pause': 'Пауза', 'campaign.resume': 'Возобновление', 'campaign.cancel': 'Отмена', 'campaign.draft': 'Возврат в черновик', 'campaign.completed': 'Отправка завершена', 'campaign.auto_paused': 'Автоматическая пауза', 'campaign.copied': 'Создана копия', 'campaign.test_requested': 'Запрошен тест', 'campaign.test_checked': 'Тест проверен', 'campaign.smtp_limit_changed': 'Изменён лимит SMTP', 'recipient.feedback': 'Получен результат SMTP' };
 export const eventLabel = value => eventLabels[value] || value;

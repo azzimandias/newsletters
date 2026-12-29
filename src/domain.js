@@ -16,7 +16,8 @@ export const filters = {
   legacy_organization_ids: 'Старые организации', legacy_region_ids: 'Старые регионы', legacy_town_ids: 'Старые города', legacy_manager_ids: 'Старые менеджеры', legacy_profile_ids: 'Старые профили',
 };
 export const date = value => value ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Moscow' }).format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value.replace(' ', 'T')}Z`)) : '—';
-export const number = value => new Intl.NumberFormat('ru-RU').format(Number(value || 0));
+const numberFormat = new Intl.NumberFormat('ru-RU');
+export const number = value => numberFormat.format(Number(value || 0));
 export function eventActor(id, { actor_name }) {
   if (id == null) return 'Система';
   const name = actor_name?.trim();

@@ -11,6 +11,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('groups thousands with spaces in totals, paired counters and engagement', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const style = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(element => style(element));
+  get.mockImplementation(async path => path.endsWith('/statistics') ? {
+    sending: { submitted: 39520, pending: 998, retry_wait: 91, failed: 1001, unknown: 1234 },
+    delivery: { delivered: 35000, bounced: 2000 }, unsubscribes: 12345,
+    tracking: [{ type: 'open', total: 4821, unique_recipients: 3870 }],
+    links: [{ link_id: 1, total: 3421, unique_recipients: 2310 }],
+  } : { data: [], total: 0 });
+  render(<Results id={4} version={{ recipient_count: 40611 }}/>);
+  await screen.findByText('39 520');
+  for (const value of ['40 611', '1 089', '1 001 / 1 234', '35 000 / 2 000', '12 345', '4 821', '3 870', '3 421', '2 310']) {
+    expect(screen.getByText(value)).toBeTruthy();
+  }
+}, 15000);
+
 it('filters activity by address and keeps repeated events, links and SMTP attempts in the history', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
   const style = window.getComputedStyle.bind(window);
@@ -39,6 +56,10 @@ it('filters activity by address and keeps repeated events, links and SMTP attemp
   });
   render(<Results id={4} version={{ recipient_count: 5 }}/>);
   await screen.findByText('user4@example.org');
+  const addresses = screen.getByText('Результат по адресатам');
+  const links = screen.getByText('Переходы по ссылкам');
+  expect(addresses.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(document.querySelector('.ant-pagination')).toBeNull();
   fireEvent.click(screen.getByLabelText('Открывшие адресаты · показать адресатов'));
   await waitFor(() => expect(screen.getAllByText(/@example.org$/)).toHaveLength(4));
   fireEvent.click(screen.getByText(url));
