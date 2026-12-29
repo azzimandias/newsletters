@@ -9,6 +9,19 @@ import SendingMonitor from '../components/SendingMonitor';
 const tableClass = 'campaigns-table campaign-list';
 const resultsTableClass = `${tableClass} results-table`;
 const visibleEventRows = 10;
+const recipientPageSizes = [10, 20, 50, 100];
+const recipientPageSizeKey = 'mailings.results.recipientPageSize';
+
+function readRecipientPageSize() {
+  try {
+    const saved = Number(window.localStorage.getItem(recipientPageSizeKey));
+    if (recipientPageSizes.includes(saved)) return saved;
+  } catch {
+    // Browser settings may block local storage.
+  }
+  return recipientPageSizes[0];
+}
+
 const actionLabels = { open: 'Открытие', click: 'Переход', unsubscribe: 'Отписка зарегистрирована' };
 const actions = [
   { value: '', label: 'Все действия' },
@@ -69,6 +82,7 @@ function RecipientDetails({ id, recipient, onClose }) {
 
 export default function Results({ id, version, canManageSmtp = false }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(readRecipientPageSize);
   const [status, setStatus] = useState('');
   const [filter, setFilter] = useState('');
   const [recipient, setRecipient] = useState(null);
@@ -76,12 +90,23 @@ export default function Results({ id, version, canManageSmtp = false }) {
   const linkId = filter.startsWith('link:') ? filter.slice(5) : undefined;
   const stats = useLoad(signal => get(`campaigns/${id}/statistics`, {}, signal), [id, version?.id], 7000);
   const recipients = useLoad(signal => get(`campaigns/${id}/results`, {
-    page, status, activity: linkId ? 'click' : filter, link_id: linkId,
-  }, signal), [id, page, status, filter], 7000);
+    page, per_page: pageSize, status, activity: linkId ? 'click' : filter, link_id: linkId,
+  }, signal), [id, page, pageSize, status, filter], 7000);
   const journal = useLoad(signal => get(`campaigns/${id}/journal`, {}, signal), [id], 10000);
   const tracking = stats.data?.tracking || [];
   const links = stats.data?.links || [];
   const events = journal.data?.data || [];
+
+  function changeRecipientPage(nextPage, nextSize) {
+    if (nextSize === pageSize) return setPage(nextPage);
+    setPage(1);
+    setPageSize(nextSize);
+    try {
+      window.localStorage.setItem(recipientPageSizeKey, String(nextSize));
+    } catch {
+      // Keep the selected size in memory when storage is unavailable.
+    }
+  }
 
   function showRecipients(value) {
     setStatus('');
@@ -133,7 +158,12 @@ export default function Results({ id, version, canManageSmtp = false }) {
       </div>}
       <Failure error={recipients.error} retry={recipients.refresh}/>
       <Table className={resultsTableClass} rowKey="id" dataSource={recipients.data?.data || []}
-        pagination={{ ...pager(recipients.data, setPage), hideOnSinglePage: true }}
+        pagination={{
+          ...pager(recipients.data, changeRecipientPage),
+          pageSize, pageSizeOptions: recipientPageSizes, showSizeChanger: true,
+          hideOnSinglePage: pageSize === recipientPageSizes[0],
+          locale: { items_per_page: 'строк', page_size: 'Строк на странице' },
+        }}
         loading={recipients.loading} scroll={{ x: 'max-content' }}
         columns={[
           { title: 'Email · история', dataIndex: 'email', render: (email, row) => {

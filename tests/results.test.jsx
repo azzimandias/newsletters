@@ -28,6 +28,43 @@ it('groups thousands with spaces in totals, paired counters and engagement', asy
   }
 }, 15000);
 
+it('resets the page on size change and remembers the recipient page size after remount', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
+  const storage = new Map();
+  vi.stubGlobal('localStorage', {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  });
+  const style = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(element => style(element));
+  const rows = Array.from({ length: 12 }, (_, id) => ({ id, email: `user${id}@example.org` }));
+  get.mockImplementation(async (path, { page, per_page }) => {
+    if (path.endsWith('/statistics')) return { sending: {}, delivery: {}, unsubscribes: 1 };
+    if (!path.endsWith('/results')) return { data: [] };
+    return { data: rows.slice((page - 1) * per_page, page * per_page), total: rows.length, current_page: page, per_page };
+  });
+  const { unmount } = render(<Results id={4} version={{ recipient_count: 12 }}/>);
+  await screen.findByText('user9@example.org');
+  expect(screen.queryByText('user10@example.org')).toBeNull();
+  fireEvent.click(screen.getByTitle('2'));
+  await screen.findByText('user11@example.org');
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Строк на странице' }));
+  fireEvent.click(await screen.findByText('20 строк'));
+  await screen.findByText('user0@example.org');
+  expect(screen.getAllByText(/@example.org$/)).toHaveLength(12);
+  expect(screen.getByRole('combobox', { name: 'Строк на странице' })).toBeTruthy();
+  fireEvent.click(screen.getByLabelText('Отписки · показать адресатов'));
+  await waitFor(() => expect(get).toHaveBeenCalledWith('campaigns/4/results',
+    expect.objectContaining({ page: 1, per_page: 20, activity: 'unsubscribe' }), expect.anything()));
+  unmount();
+  get.mockClear();
+  render(<Results id={4} version={{ recipient_count: 12 }}/>);
+  await screen.findByText('user11@example.org');
+  expect(screen.getByText('20 строк')).toBeTruthy();
+  expect(get).toHaveBeenCalledWith('campaigns/4/results',
+    expect.objectContaining({ page: 1, per_page: 20, activity: '' }), expect.anything());
+}, 15000);
+
 it('filters activity by address and keeps repeated events, links and SMTP attempts in the history', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addListener() {}, removeListener() {} }));
   const style = window.getComputedStyle.bind(window);
